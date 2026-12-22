@@ -74,3 +74,6 @@ meshroom/ui/qml/Controls/shaders/*
 install/qml/AliceVision/qmldir
 
 run.bat
+
+# Windows installer output
+/installer/Output/
