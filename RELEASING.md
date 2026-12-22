@@ -38,7 +38,8 @@ Tags
        iscc /DAppVersion=MAJOR.MINOR.PATCH /DSourceDir=C:\path\to\Meshroom-MAJOR.MINOR.PATCH installer\meshroom.iss
        ```
      - `SourceDir` is the Windows build folder including AliceVision and QtAliceVision (layout of the nightly full archive)
-     - Output in `installer\Output\`: `Meshroom-MAJOR.MINOR.PATCH-windows-setup.exe`, plus `.bin` files if the build is larger than ~2 GB: upload them all together
+     - Output: `installer\Output\Meshroom-MAJOR.MINOR.PATCH-windows-setup.exe`
+     - To test the installer of a branch without a local build: run the "Manual build" workflow from the Actions tab (artifact `installer-windows`)
      - Check it: install, run Meshroom, install a plugin, uninstall
  - Git
    - Merge "rcMAJOR.MINOR" into "develop"

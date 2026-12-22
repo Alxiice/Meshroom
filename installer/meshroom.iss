@@ -2,6 +2,7 @@
 ; Packages a frozen Meshroom folder (e.g. the extracted Meshroom-<label>-windows-full.zip) into a single setup .exe:
 ;   iscc /DAppVersion=2026.1.0 /DSourceDir=C:\path\to\Meshroom-2026.1.0-windows-full installer\meshroom.iss
 ; The installer is written to installer\Output\.
+; Also built and tested by the "Manual build" workflow (.github/workflows/build-manual.yml).
 
 #ifndef AppVersion
   #error Define the version: /DAppVersion=<MAJOR.MINOR.PATCH>
@@ -31,8 +32,6 @@ UninstallDisplayIcon={app}\Meshroom.exe
 OutputBaseFilename=Meshroom-{#AppVersion}-windows-setup
 Compression=lzma2
 SolidCompression=yes
-; The full bundle is larger than the ~2 GB a single setup .exe can hold: split into setup .exe + .bin files.
-DiskSpanning=yes
 WizardStyle=modern
 
 [Tasks]

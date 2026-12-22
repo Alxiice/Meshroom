@@ -1,0 +1,144 @@
+# .github/workflows/build-manual.yml
+# Manual build, to test the binaries and the Windows installer from any branch (or fork) without publishing anything.
+# Builds like the nightly (build-binary.yml) against the current AliceVision and QtAliceVision nightlies, then
+# creates the Windows installer from the full archive (installer/meshroom.iss), installs it silently and checks it runs.
+# Results are kept as workflow artifacts: binary-windows, installer-windows (and binary-linux if requested).
+
+name: Manual build
+
+on:
+  workflow_dispatch:
+    inputs:
+      linux:
+        description: "Also build the Linux binary"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Build label and the AliceVision / QtAliceVision nightly archives to build against
+  resolve:
+    name: Resolve dependency nightlies
+    runs-on: ubuntu-latest
+    outputs:
+      build_label:  ${{ steps.resolve.outputs.build_label }}
+      av_linux:     ${{ steps.resolve.outputs.av_linux }}
+      av_windows:   ${{ steps.resolve.outputs.av_windows }}
+      qtav_linux:   ${{ steps.resolve.outputs.qtav_linux }}
+      qtav_windows: ${{ steps.resolve.outputs.qtav_windows }}
+    steps:
+      - name: Resolve
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "build_label=$(date -u '+%Y.%m.%d')-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          # Arguments: repository, archive suffix. Prints the single uploaded asset of its nightly with this suffix.
+          findArchive() {
+            local names
+            names=$(gh api "repos/$1/releases/tags/nightly" \
+              --jq ".assets[] | select(.state == \"uploaded\" and (.name | endswith(\"$2\"))) | .name")
+            if [ "$(grep -c . <<< "$names")" != "1" ]; then
+              echo "::error title=Manual build::Expected one *$2 archive in the $1 nightly, got: ${names:-none}" >&2
+              return 1
+            fi
+            echo "$names"
+          }
+          # Assignments, not "echo $(...)": a failed lookup must fail the step
+          avLinux=$(findArchive aliceVision/AliceVision -linux.tar.gz)
+          avWindows=$(findArchive aliceVision/AliceVision -windows.zip)
+          qtavLinux=$(findArchive aliceVision/QtAliceVision -linux.tar.gz)
+          qtavWindows=$(findArchive aliceVision/QtAliceVision -windows.zip)
+          {
+            echo "av_linux=$avLinux"
+            echo "av_windows=$avWindows"
+            echo "qtav_linux=$qtavLinux"
+            echo "qtav_windows=$qtavWindows"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  build-windows:
+    name: Build Windows binary
+    needs: resolve
+    uses: ./.github/workflows/build-binary.yml
+    with:
+      os: windows-latest
+      build_label: ${{ needs.resolve.outputs.build_label }}
+      av_archive: ${{ needs.resolve.outputs.av_windows }}
+      qtav_archive: ${{ needs.resolve.outputs.qtav_windows }}
+
+  installer-windows:
+    name: Build Windows installer
+    needs: [resolve, build-windows]
+    runs-on: windows-latest
+    env:
+      BUILD_LABEL: ${{ needs.resolve.outputs.build_label }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            installer
+            meshroom/ui/img
+            COPYING.md
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: binary-windows
+
+      - name: Create installer
+        shell: pwsh
+        run: |
+          7z x -bd -y "Meshroom-$env:BUILD_LABEL-windows-full.zip" -oextract | Out-Null
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          & $iscc "/DAppVersion=$env:BUILD_LABEL" "/DSourceDir=$PWD\extract\Meshroom-$env:BUILD_LABEL-windows" installer\meshroom.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      # Silent per-user install, run the command-line tools from the install folder, then uninstall
+      - name: Test installer
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\MeshroomInstall"
+          $setup = "installer\Output\Meshroom-$env:BUILD_LABEL-windows-setup.exe"
+          $p = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=`"$dir`"" -Wait -PassThru
+          if ($p.ExitCode) { throw "Install failed ($($p.ExitCode))" }
+          foreach ($tool in "Meshroom", "meshroom_compute", "meshroom_batch") {
+            & "$dir\$tool.exe" -h | Out-Null
+            if ($LASTEXITCODE) { throw "$tool -h failed ($LASTEXITCODE)" }
+          }
+          $p = Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait -PassThru
+          if ($p.ExitCode) { throw "Uninstall failed ($($p.ExitCode))" }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer-windows
+          path: installer/Output/*.exe
+          retention-days: 7
+          if-no-files-found: error
+
+  # Linux (optional): PySide6 built from source (cached), as in the nightly
+  build-pyside6-linux:
+    name: Build PySide6 (Linux)
+    needs: resolve
+    if: inputs.linux
+    uses: ./.github/workflows/build-pyside6-linux.yml
+    with:
+      av_archive: ${{ needs.resolve.outputs.av_linux }}
+
+  build-linux:
+    name: Build Linux binary
+    needs: [resolve, build-pyside6-linux]
+    if: inputs.linux
+    uses: ./.github/workflows/build-binary.yml
+    with:
+      os: ubuntu-22.04
+      build_label: ${{ needs.resolve.outputs.build_label }}
+      av_archive: ${{ needs.resolve.outputs.av_linux }}
+      qtav_archive: ${{ needs.resolve.outputs.qtav_linux }}
+      pyside6_cache_key: ${{ needs.build-pyside6-linux.outputs.cache_key }}
