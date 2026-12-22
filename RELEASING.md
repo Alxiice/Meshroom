@@ -33,6 +33,13 @@ Tags
  - Build
    - Build docker & push to dockerhub
    - Build windows
+   - Create the Windows installer, with [Inno Setup](https://jrsoftware.org/isdl.php) 6:
+     - ```
+       iscc /DAppVersion=MAJOR.MINOR.PATCH /DSourceDir=C:\path\to\Meshroom-MAJOR.MINOR.PATCH installer\meshroom.iss
+       ```
+     - `SourceDir` is the Windows build folder including AliceVision and QtAliceVision (layout of the nightly full archive)
+     - Output in `installer\Output\`: `Meshroom-MAJOR.MINOR.PATCH-windows-setup.exe`, plus `.bin` files if the build is larger than ~2 GB: upload them all together
+     - Check it: install, run Meshroom, install a plugin, uninstall
  - Git
    - Merge "rcMAJOR.MINOR" into "develop"
    - Push "develop" into "master"

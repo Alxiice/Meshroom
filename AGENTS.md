@@ -27,6 +27,7 @@ Where this map and the actual tree diverge, trust the tree — then update the m
 │                               # The GUI has NO bin/ script — launch it with ./start.sh (see "Run the app").
 ├── docker/                     # Dockerfiles for containerized environments (Rocky Linux, Ubuntu, etc.)
 ├── docs/                       # Documentation resources, developer guides, and illustrations
+├── installer/                  # Inno Setup script of the Windows installer (meshroom.iss; built at release, see RELEASING.md)
 ├── localfarm/                  # Standalone local render-farm daemon (backend/client/launcher); the matching
 │                               # submitter lives in meshroom/submitters/localFarm/ (Unix-only, uses fork)
 ├── meshroom/                   # MAIN SOURCE CODE DIRECTORY
