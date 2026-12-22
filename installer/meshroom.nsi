@@ -17,7 +17,9 @@
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Meshroom"
 
 Unicode true
-SetCompressor /SOLID lzma
+; Not /SOLID: the 32-bit makensis cannot map the solid block of the full build (> 2 GB uncompressed),
+; "Internal compiler error #12345: error mmapping datablock"
+SetCompressor lzma
 RequestExecutionLevel user
 Name "Meshroom ${VERSION}"
 OutFile "Meshroom-${VERSION}-windows-setup.exe"
