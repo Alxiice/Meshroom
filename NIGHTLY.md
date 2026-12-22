@@ -118,3 +118,4 @@ This section is for maintainers. The nightly is built by [.github/workflows/nigh
 Each build ([.github/workflows/build-binary.yml](.github/workflows/build-binary.yml)) freezes Meshroom with cx_Freeze, using the Python interpreter shipped with the AliceVision nightly, then adds AliceVision and QtAliceVision to create the full archive. The release is only updated when both the Windows and Linux builds succeed.
 
 The workflow can also be run manually from the Actions tab. On a branch other than `develop`, it builds the archives (kept as workflow artifacts for one day) without publishing them, which is how to test changes to the build.
+The "Manual build" workflow ([.github/workflows/build-manual.yml](.github/workflows/build-manual.yml)) does the same on demand only, from any branch or fork, and also creates and tests the Windows installer ([installer/meshroom.nsi](installer/meshroom.nsi)); the Linux build is optional.

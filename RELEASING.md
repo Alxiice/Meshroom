@@ -33,6 +33,14 @@ Tags
  - Build
    - Build docker & push to dockerhub
    - Build windows
+   - Create the Windows installer, with [NSIS](https://nsis.sourceforge.io) 3:
+     - ```
+       makensis /DVERSION=MAJOR.MINOR.PATCH /DSOURCE_DIR=C:\path\to\Meshroom-MAJOR.MINOR.PATCH installer\meshroom.nsi
+       ```
+     - `SOURCE_DIR` is the Windows build folder including AliceVision and QtAliceVision (layout of the nightly full archive)
+     - Output: `installer\Meshroom-MAJOR.MINOR.PATCH-windows-setup.exe`
+     - To test the installer of a branch without a local build: run the "Manual build" workflow from the Actions tab (artifact `installer-windows`)
+     - Check it: install, run Meshroom, install a plugin, uninstall
  - Git
    - Merge "rcMAJOR.MINOR" into "develop"
    - Push "develop" into "master"
