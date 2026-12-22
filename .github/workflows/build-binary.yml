@@ -485,8 +485,10 @@ jobs:
             shift
             test -s "$archive"
             if [ "$RUNNER_OS" = "Windows" ]; then
-              unzip -tq "$archive"
-              listing=$(unzip -Z1 "$archive")
+              # 7z, not unzip (missing from the Windows runner): entries follow the "----------" line, with
+              # "\" separators and CRLF line endings
+              7z t -bd "$archive" > /dev/null
+              listing=$(7z l -slt "$archive" | tr -d '\r' | sed -n '/^----------$/,$ s/^Path = //p' | tr '\\' '/')
             else
               listing=$(tar -tzf "$archive")
             fi
