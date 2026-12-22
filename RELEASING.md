@@ -33,6 +33,15 @@ Tags
  - Build
    - Build docker & push to dockerhub
    - Build windows
+   - Create the Windows installer (MSI), with [WiX Toolset](https://wixtoolset.org) v5 (`dotnet tool install --global wix --version 5.0.2`):
+     - ```
+       wix build -arch x64 -d ProductVersion=YY.MINOR.PATCH -bindpath Source=C:\path\to\Meshroom-MAJOR.MINOR.PATCH -o installer\Meshroom-MAJOR.MINOR.PATCH-windows.msi installer\meshroom.wxs
+       ```
+     - `ProductVersion`: the version with the year on two digits (2026.1.0 -> 26.1.0), MSI versions are limited to 255.255.65535
+     - `Source` is the Windows build folder including AliceVision and QtAliceVision (layout of the nightly full archive)
+     - Output: `installer\Meshroom-MAJOR.MINOR.PATCH-windows.msi`
+     - To test the installer of a branch without a local build: run the "Manual build" workflow from the Actions tab (artifact `installer-windows`)
+     - Check it: install, run Meshroom, install a plugin, uninstall
  - Git
    - Merge "rcMAJOR.MINOR" into "develop"
    - Push "develop" into "master"

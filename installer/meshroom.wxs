@@ -1,0 +1,45 @@
+<!--
+  Windows installer (MSI) of Meshroom, built with WiX Toolset v5 (MS-RL; v6+ adds a maintenance fee for revenue-generating users).
+
+    wix build -arch x64 -d ProductVersion=26.1.0 -bindpath Source=C:\path\to\Meshroom-2026.1.0 -o Meshroom-2026.1.0-windows.msi installer\meshroom.wxs
+
+  ProductVersion: MSI versions are limited to 255.255.65535, so the year of the Meshroom version is written on two digits (2026.1.0 -> 26.1.0).
+  Source: the Windows build folder including AliceVision and QtAliceVision (layout of the nightly full archive).
+
+  Per user by default (%LocalAppData%\Programs\Meshroom): Meshroom creates its plugins folder next to the executable,
+  which users cannot do in Program Files. "msiexec /i Meshroom.msi ALLUSERS=1" installs for all users (administrator),
+  then set MESHROOM_LOCAL_PLUGINS_PATH to a writable folder to install plugins.
+  Uninstall removes the installed files only: the plugins folder is kept.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Meshroom" Manufacturer="AliceVision" Version="$(var.ProductVersion)"
+           UpgradeCode="{49207564-1F3F-4618-954A-79E274629BDE}" Scope="perUserOrMachine">
+    <!-- Same version allowed: manual builds of the same day share their version -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Meshroom is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="meshroom.ico" SourceFile="$(sys.SOURCEFILEDIR)..\meshroom\ui\img\meshroom.ico" />
+    <Property Id="ARPPRODUCTICON" Value="meshroom.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://alicevision.org" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Meshroom" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="!(bindpath.Source)\**" />
+    </ComponentGroup>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="MeshroomShortcut" Name="Meshroom" Target="[INSTALLFOLDER]Meshroom.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKMU" Key="Software\AliceVision\Meshroom" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Package>
+</Wix>
